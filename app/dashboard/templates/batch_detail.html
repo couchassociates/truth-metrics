@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Batch #{{ batch.id }} — Engagement Analyzer{% endblock %}
+
+{% block content %}
+<p class="eyebrow muted">
+    <a href="{{ url_for('index') }}">Batches</a>
+    <span class="sep">·</span> Batch #{{ batch.id }}
+</p>
+
+<h1>{{ batch.source_system | capitalize }} batch · #{{ batch.id }}</h1>
+
+<p class="actions-row">
+    <a class="action-link" href="{{ url_for('batch_distribution', batch_id=batch.id) }}">
+        View time-from-send distribution &amp; truth metrics →
+    </a>
+</p>
+
+<div class="card">
+    <dl class="kv">
+        <dt>Ingested</dt><dd>{{ batch.ingested_at }}</dd>
+        <dt>Period</dt><dd>{{ batch.period_start or '—' }} → {{ batch.period_end or '—' }}</dd>
+        <dt>Records</dt><dd>{{ batch.record_count }}</dd>
+        {% if batch.notes %}<dt>Notes</dt><dd>{{ batch.notes }}</dd>{% endif %}
+    </dl>
+</div>
+
+<h2>Reported totals</h2>
+<table class="summary">
+    <tr>
+        <th>Sends</th><td class="num">{{ batch_total.sends }}</td>
+        <th>Opens</th><td class="num">{{ batch_total.unique_opens }}</td>
+        <th>Clicks</th><td class="num">{{ batch_total.unique_clicks }}</td>
+    </tr>
+    <tr>
+        <th>Open rate</th><td class="num">{{ batch_total.open_rate | rate }}</td>
+        <th>CTR</th><td class="num">{{ batch_total.click_through_rate | rate }}</td>
+        <th>CTOR</th><td class="num">{{ batch_total.click_to_open_rate | rate }}</td>
+    </tr>
+</table>
+
+<h2>Per-campaign breakdown</h2>
+
+{% if campaign_rows %}
+<table>
+    <thead>
+        <tr>
+            <th>Campaign</th>
+            <th>Subject line</th>
+            <th>Sent (UTC)</th>
+            <th class="num">Sends</th>
+            <th class="num">Opens</th>
+            <th class="num">Clicks</th>
+            <th class="num">Open rate</th>
+            <th class="num">CTR</th>
+            <th class="num">CTOR</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in campaign_rows %}
+        {% set c = row.campaign %}
+        {% set s = row.summary %}
+        <tr>
+            <td>{{ c.name or c.source_campaign_id }}</td>
+            <td class="small">{{ c.subject_line or '—' }}</td>
+            <td class="small">{{ c.send_timestamp or '—' }}</td>
+            <td class="num">{{ s.sends }}</td>
+            <td class="num">{{ s.unique_opens }}</td>
+            <td class="num">{{ s.unique_clicks }}</td>
+            <td class="num">{{ s.open_rate | rate }}</td>
+            <td class="num">{{ s.click_through_rate | rate }}</td>
+            <td class="num">{{ s.click_to_open_rate | rate }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">No campaigns in this batch.</p>
+{% endif %}
+{% endblock %}

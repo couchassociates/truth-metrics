@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+{% block title %}Truth metrics — Batch #{{ batch.id }}{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<p class="eyebrow muted">
+    <a href="{{ url_for('index') }}">Batches</a>
+    <span class="sep">·</span>
+    <a href="{{ url_for('batch_detail', batch_id=batch.id) }}">Batch #{{ batch.id }}</a>
+    <span class="sep">·</span> Truth metrics
+</p>
+
+<!-- HERO ============================================================ -->
+<section class="dist-hero">
+    <p class="eyebrow">{{ batch.source_system | capitalize }} · {{ sends }} sends · {{ batch.period_start[:10] if batch.period_start else '—' }} → {{ batch.period_end[:10] if batch.period_end else '—' }}</p>
+    <h1>Your reported metrics overstate engagement<br>by <span id="hero-inflation">—</span>.</h1>
+    <p class="lead">
+        Events firing within seconds of send are predominantly automated —
+        secure-email-gateway scans, Apple Mail Privacy Protection prefetch,
+        AI-agent fetches, link-preview bots. Filter them out and the
+        engagement signal that's actually human becomes visible.
+    </p>
+</section>
+
+<!-- BAR COMPARISON ================================================== -->
+<section class="comparison-card">
+    <h2>What you see vs. what's actually human</h2>
+
+    <div class="metric-row">
+        <div class="metric-row-label">Open rate</div>
+        <div class="metric-bars">
+            <div class="metric-bar-label reported">Reported</div>
+            <div class="metric-bar-track">
+                <div class="metric-bar-fill reported" id="bar-reported-or" style="width: 0%;"></div>
+                <span class="metric-bar-value" id="val-reported-or">—</span>
+            </div>
+            <div class="metric-bar-label truth">Truth</div>
+            <div class="metric-bar-track">
+                <div class="metric-bar-fill truth" id="bar-truth-or" style="width: 0%;"></div>
+                <span class="metric-bar-value" id="val-truth-or">—</span>
+            </div>
+        </div>
+        <div class="metric-delta" id="delta-or">—</div>
+    </div>
+
+    <div class="metric-row">
+        <div class="metric-row-label">Click-through rate</div>
+        <div class="metric-bars">
+            <div class="metric-bar-label reported">Reported</div>
+            <div class="metric-bar-track">
+                <div class="metric-bar-fill reported" id="bar-reported-ctr" style="width: 0%;"></div>
+                <span class="metric-bar-value" id="val-reported-ctr">—</span>
+            </div>
+            <div class="metric-bar-label truth">Truth</div>
+            <div class="metric-bar-track">
+                <div class="metric-bar-fill truth" id="bar-truth-ctr" style="width: 0%;"></div>
+                <span class="metric-bar-value" id="val-truth-ctr">—</span>
+            </div>
+        </div>
+        <div class="metric-delta" id="delta-ctr">—</div>
+    </div>
+</section>
+
+<!-- INFLECTION CALLOUT ============================================== -->
+<section class="inflection-callout">
+    <div class="inflection-item">
+        <div class="label">Auto-detected inflection · opens</div>
+        <div class="value">{{ open_inflection | duration }}</div>
+        <div class="desc">Opens before this threshold are predominantly non-human.</div>
+    </div>
+    <div class="inflection-item">
+        <div class="label">Auto-detected inflection · clicks</div>
+        <div class="value">{{ click_inflection | duration }}</div>
+        <div class="desc">Clicks before this threshold are predominantly non-human.</div>
+    </div>
+</section>
+
+<!-- SLIDER ========================================================== -->
+<section class="slider-card">
+    <h2 style="margin-top: 0;">Adjust the threshold</h2>
+    <p class="lead">
+        Slide to filter events by minimum time-from-send. The bars above and
+        the comparison below update live.
+    </p>
+    <div class="slider-row">
+        <input
+            type="range"
+            id="tau-slider"
+            min="0"
+            max="{{ tau_values | length - 1 }}"
+            value="{{ default_tau_index }}"
+            step="1">
+        <div class="slider-labels">
+            <span class="small">0 s · reported</span>
+            <span id="tau-display">τ = —</span>
+            <span class="small">7 days</span>
+        </div>
+    </div>
+    <div class="adjusted-grid">
+        <div class="adjusted-stat">
+            <div class="label">Unique opens at τ</div>
+            <div class="value" id="adj-open-count">—</div>
+            <div class="delta" id="adj-open-delta">—</div>
+        </div>
+        <div class="adjusted-stat">
+            <div class="label">Unique clicks at τ</div>
+            <div class="value" id="adj-click-count">—</div>
+            <div class="delta" id="adj-click-delta">—</div>
+        </div>
+    </div>
+</section>
+
+<!-- HISTOGRAMS ====================================================== -->
+<h2>Δt distribution</h2>
+<p class="lead">
+    Histograms of when each open and click fired, relative to send.
+    A bimodal shape — a peak near zero, a trough, then a second peak
+    in the minutes-to-hours range — is the methodology's load-bearing pattern.
+</p>
+<div class="charts-row">
+    <div class="chart-card">
+        <h3>Opens by Δt <span class="small">log-spaced bins</span></h3>
+        <div class="chart-canvas-wrap"><canvas id="opens-histogram"></canvas></div>
+    </div>
+    <div class="chart-card">
+        <h3>Clicks by Δt <span class="small">log-spaced bins</span></h3>
+        <div class="chart-canvas-wrap"><canvas id="clicks-histogram"></canvas></div>
+    </div>
+</div>
+
+<!-- DECAY CURVE ===================================================== -->
+<h2>Rate decay as τ increases</h2>
+<p class="lead">
+    Open rate and click-through rate as a function of τ. A sharp drop at
+    small τ followed by a gentle slope is the visual signature of NHI
+    being filtered out before the human population is touched.
+</p>
+<div class="chart-card">
+    <div class="chart-canvas-wrap chart-canvas-wrap-tall"><canvas id="decay-curve"></canvas></div>
+</div>
+
+<!-- DATA + JS ======================================================= -->
+<script>
+(function () {
+    const openCurve     = {{ open_curve | tojson }};
+    const clickCurve    = {{ click_curve | tojson }};
+    const openHistogram = {{ open_histogram | tojson }};
+    const clickHistogram = {{ click_histogram | tojson }};
+    const tauValues     = {{ tau_values | tojson }};
+    const reportedSends = {{ sends }};
+    const reportedOpenRate = {{ reported_summary.open_rate or 0 }};
+    const reportedClickRate = {{ reported_summary.click_through_rate or 0 }};
+    const reportedOpenCount = {{ reported_summary.unique_opens }};
+    const reportedClickCount = {{ reported_summary.unique_clicks }};
+    const autoInflectionOpens = {{ open_inflection }};
+
+    function fmtDur(s) {
+        if (s < 1)     return '0 s';
+        if (s < 60)    return Math.round(s) + ' s';
+        if (s < 3600)  return (s / 60 % 1 === 0)
+            ? (s / 60).toFixed(0) + ' min'
+            : (s / 60).toFixed(1) + ' min';
+        if (s < 86400) return (s / 3600 % 1 === 0)
+            ? (s / 3600).toFixed(0) + ' hr'
+            : (s / 3600).toFixed(1) + ' hr';
+        return (s / 86400).toFixed(1) + ' d';
+    }
+    function fmtPct(r) {
+        if (r === null || r === undefined) return '—';
+        return (r * 100).toFixed(2) + '%';
+    }
+    function fmtPct1(r) {
+        if (r === null || r === undefined) return '—';
+        return (r * 100).toFixed(1) + '%';
+    }
+
+    // Map slider position to truth values, update everything that reflects τ.
+    function applyTau(idx) {
+        const open = openCurve[idx];
+        const click = clickCurve[idx];
+        const tau = open.tau;
+        const tauStr = fmtDur(tau);
+
+        document.getElementById('tau-display').textContent = 'τ = ' + tauStr;
+
+        // Bar widths use the larger of (reported, truth) as the 100% reference
+        // so visual lengths are comparable across a single metric.
+        const orMax = Math.max(reportedOpenRate, open.rate, 0.01);
+        const ctrMax = Math.max(reportedClickRate, click.rate, 0.01);
+
+        document.getElementById('bar-reported-or').style.width = (reportedOpenRate / orMax * 100) + '%';
+        document.getElementById('bar-truth-or').style.width = (open.rate / orMax * 100) + '%';
+        document.getElementById('val-reported-or').textContent = fmtPct1(reportedOpenRate);
+        document.getElementById('val-truth-or').textContent = fmtPct1(open.rate);
+
+        document.getElementById('bar-reported-ctr').style.width = (reportedClickRate / ctrMax * 100) + '%';
+        document.getElementById('bar-truth-ctr').style.width = (click.rate / ctrMax * 100) + '%';
+        document.getElementById('val-reported-ctr').textContent = fmtPct1(reportedClickRate);
+        document.getElementById('val-truth-ctr').textContent = fmtPct1(click.rate);
+
+        // Deltas
+        const orPP = (reportedOpenRate - open.rate) * 100;
+        const ctrPP = (reportedClickRate - click.rate) * 100;
+        const orInflation = open.rate > 0 ? reportedOpenRate / open.rate : Infinity;
+        const ctrInflation = click.rate > 0 ? reportedClickRate / click.rate : Infinity;
+
+        document.getElementById('delta-or').innerHTML =
+            '<strong>' + orPP.toFixed(1) + ' percentage points</strong> reported above truth · '
+            + (isFinite(orInflation) ? orInflation.toFixed(2) + '× inflation' : '∞ inflation')
+            + ' at τ = ' + tauStr;
+        document.getElementById('delta-ctr').innerHTML =
+            '<strong>' + ctrPP.toFixed(1) + ' percentage points</strong> reported above truth · '
+            + (isFinite(ctrInflation) ? ctrInflation.toFixed(2) + '× inflation' : '∞ inflation')
+            + ' at τ = ' + tauStr;
+
+        // Hero headline inflation (uses opens — the more polluted side typically)
+        const heroNum = isFinite(orInflation) ? orInflation.toFixed(2) + '×' : '∞';
+        document.getElementById('hero-inflation').textContent = heroNum;
+
+        // Adjusted stats
+        const openLost = reportedOpenCount - open.count;
+        const clickLost = reportedClickCount - click.count;
+        document.getElementById('adj-open-count').textContent = open.count.toLocaleString();
+        document.getElementById('adj-click-count').textContent = click.count.toLocaleString();
+        document.getElementById('adj-open-delta').textContent =
+            '−' + openLost.toLocaleString() + ' filtered (' + reportedOpenCount.toLocaleString() + ' reported)';
+        document.getElementById('adj-click-delta').textContent =
+            '−' + clickLost.toLocaleString() + ' filtered (' + reportedClickCount.toLocaleString() + ' reported)';
+    }
+
+    // Initial slider position = closest τ to auto-inflection.
+    const slider = document.getElementById('tau-slider');
+    slider.addEventListener('input', () => applyTau(parseInt(slider.value, 10)));
+    applyTau(parseInt(slider.value, 10));
+
+    // ----- Charts -----------------------------------------------------------
+    Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif";
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = '#6b7280';
+
+    const histOpts = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(15,15,18,0.92)' } },
+        scales: {
+            x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 60, font: { size: 10 } } },
+            y: { beginAtZero: true, grid: { color: '#f0f0f3' } },
+        },
+    };
+    function binLabel(b) { return fmtDur(b[0]) + '–' + fmtDur(b[1]); }
+    new Chart(document.getElementById('opens-histogram'), {
+        type: 'bar',
+        data: {
+            labels: openHistogram.map(binLabel),
+            datasets: [{
+                data: openHistogram.map(b => b[2]),
+                backgroundColor: openHistogram.map(b => b[1] <= autoInflectionOpens ? '#f59e0b' : '#5b5fc7'),
+                borderRadius: 4,
+            }],
+        },
+        options: histOpts,
+    });
+    new Chart(document.getElementById('clicks-histogram'), {
+        type: 'bar',
+        data: {
+            labels: clickHistogram.map(binLabel),
+            datasets: [{
+                data: clickHistogram.map(b => b[2]),
+                backgroundColor: clickHistogram.map(b => b[1] <= {{ click_inflection }} ? '#f59e0b' : '#5b5fc7'),
+                borderRadius: 4,
+            }],
+        },
+        options: histOpts,
+    });
+
+    // Decay curve
+    const tauLabels = openCurve.map(p => fmtDur(p.tau));
+    new Chart(document.getElementById('decay-curve'), {
+        type: 'line',
+        data: {
+            labels: tauLabels,
+            datasets: [
+                {
+                    label: 'Open rate',
+                    data: openCurve.map(p => p.rate * 100),
+                    borderColor: '#5b5fc7',
+                    backgroundColor: 'rgba(91, 95, 199, 0.08)',
+                    fill: true,
+                    tension: 0.25,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                },
+                {
+                    label: 'Click-through rate',
+                    data: clickCurve.map(p => p.rate * 100),
+                    borderColor: '#059669',
+                    backgroundColor: 'rgba(5, 150, 105, 0.08)',
+                    fill: true,
+                    tension: 0.25,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', align: 'end' }, tooltip: { backgroundColor: 'rgba(15,15,18,0.92)' } },
+            scales: {
+                x: { grid: { display: false }, ticks: { autoSkip: true, maxTicksLimit: 12 } },
+                y: { beginAtZero: true, grid: { color: '#f0f0f3' }, ticks: { callback: v => v + '%' } },
+            },
+        },
+    });
+})();
+</script>
+{% endblock %}

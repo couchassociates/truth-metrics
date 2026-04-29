@@ -1,0 +1,50 @@
+[
+  {
+    "id": 20000,
+    "name": "Q1 product roadmap update",
+    "subject": "Q1 product roadmap \u2014 what's shipping and when",
+    "sendAt": "2026-02-16T16:41:00Z"
+  },
+  {
+    "id": 20001,
+    "name": "March webinar \u2014 AI in your data stack",
+    "subject": "Save your spot \u2014 March webinar with <Speaker>",
+    "sendAt": "2026-02-28T12:58:00Z"
+  },
+  {
+    "id": 20002,
+    "name": "Customer story \u2014 Acme reduced spend 38%",
+    "subject": "How Acme cut data warehouse spend 38% in 90 days",
+    "sendAt": "2026-03-14T16:15:00Z"
+  },
+  {
+    "id": 20003,
+    "name": "Spring promo \u2014 enterprise tier",
+    "subject": "Spring promo \u2014 20% off enterprise tier (limited)",
+    "sendAt": "2026-03-25T10:27:00Z"
+  },
+  {
+    "id": 20004,
+    "name": "Field guide \u2014 deliverability for B2B",
+    "subject": "Field guide \u2014 deliverability fundamentals (PDF)",
+    "sendAt": "2026-04-05T13:58:00Z"
+  },
+  {
+    "id": 20005,
+    "name": "April webinar replay",
+    "subject": "Webinar replay \u2014 agentic browsers in analytics",
+    "sendAt": "2026-04-13T15:00:00Z"
+  },
+  {
+    "id": 20006,
+    "name": "Annual report \u2014 what we shipped 2025",
+    "subject": "Our 2025 in review \u2014 and what's next",
+    "sendAt": "2026-04-19T09:20:00Z"
+  },
+  {
+    "id": 20007,
+    "name": "Q2 outlook \u2014 research preview",
+    "subject": "Sneak peek \u2014 our Q2 industry research",
+    "sendAt": "2026-04-25T10:31:00Z"
+  }
+]

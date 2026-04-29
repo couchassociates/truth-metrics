@@ -1,0 +1,26 @@
+[
+  {
+    "id": "mc-26HB100",
+    "send_time": "2026-04-09T12:03:00Z",
+    "settings": {
+      "title": "Promo blast \u2014 48-hour flash sale",
+      "subject_line": "Last chance \u2014 48-hour flash sale ends tonight"
+    }
+  },
+  {
+    "id": "mc-26HB101",
+    "send_time": "2026-04-16T17:15:00Z",
+    "settings": {
+      "title": "Promo blast \u2014 exclusive offer",
+      "subject_line": "Exclusive offer \u2014 opening today only"
+    }
+  },
+  {
+    "id": "mc-26HB102",
+    "send_time": "2026-04-22T12:15:00Z",
+    "settings": {
+      "title": "Account verification reminder",
+      "subject_line": "Action needed \u2014 please verify your account"
+    }
+  }
+]

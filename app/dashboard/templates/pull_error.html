@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Pull failed — Engagement Analyzer{% endblock %}
+
+{% block content %}
+<p class="eyebrow muted">
+    <a href="{{ url_for('connections_list') }}">Connections</a>
+    <span class="sep">·</span> Pull failed
+</p>
+
+<h1>Pull failed</h1>
+
+<div class="card">
+    <dl class="kv">
+        <dt>Connection</dt><dd>{{ connection.display_name }} <span class="pill muted">{{ connection.source_system }}</span></dd>
+        <dt>Mode</dt><dd>{{ 'Mock' if connection.use_mock else 'Live API' }}</dd>
+        <dt>Error type</dt><dd>{{ error_kind }}</dd>
+    </dl>
+</div>
+
+<div class="error-box">
+    <p><strong>What happened</strong></p>
+    <pre>{{ error_message }}</pre>
+    {% if detail %}
+    <p class="small">{{ detail }}</p>
+    {% endif %}
+</div>
+
+<p>
+    <a class="btn secondary" href="{{ url_for('connections_list') }}">Back to connections</a>
+</p>
+{% endblock %}

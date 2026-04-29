@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Batches — Engagement Analyzer{% endblock %}
+
+{% block content %}
+<p class="eyebrow">Dashboard</p>
+<h1>Batches</h1>
+<p class="lead">
+    Each batch is one ESP pull. Drill in for per-campaign breakdown and the
+    truth-metric distribution view.
+</p>
+
+{% if batches %}
+<table>
+    <thead>
+        <tr>
+            <th>Ingested (UTC)</th>
+            <th>Source system</th>
+            <th>Connection</th>
+            <th>Period covered</th>
+            <th class="num">Sends</th>
+            <th class="num">Opens</th>
+            <th class="num">Clicks</th>
+            <th class="num">Open rate</th>
+            <th class="num">CTR</th>
+            <th class="num">CTOR</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for batch in batches %}
+        {% set s = summaries[batch.id] %}
+        <tr>
+            <td><a href="{{ url_for('batch_detail', batch_id=batch.id) }}">{{ batch.ingested_at }}</a></td>
+            <td><span class="pill muted">{{ batch.source_system }}</span></td>
+            <td>{{ batch.connection_name or '—' }}</td>
+            <td class="small">{{ batch.period_start or '—' }} → {{ batch.period_end or '—' }}</td>
+            <td class="num">{{ s.sends }}</td>
+            <td class="num">{{ s.unique_opens }}</td>
+            <td class="num">{{ s.unique_clicks }}</td>
+            <td class="num">{{ s.open_rate | rate }}</td>
+            <td class="num">{{ s.click_through_rate | rate }}</td>
+            <td class="num">{{ s.click_to_open_rate | rate }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">
+    No batches yet. Go to <a href="{{ url_for('connections_list') }}">Connections</a>,
+    add an ESP, and run a pull.
+</p>
+{% endif %}
+
+<p class="small" style="margin-top: 16px;">
+    Open rate, CTR, and CTOR are computed from <strong>unique</strong> recipient counts,
+    matching standard ESP reporting conventions.
+</p>
+{% endblock %}

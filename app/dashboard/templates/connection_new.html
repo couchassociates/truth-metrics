@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}New {{ connector_label }} connection{% endblock %}
+
+{% block content %}
+<p class="eyebrow muted">
+    <a href="{{ url_for('connections_list') }}">Connections</a>
+    <span class="sep">·</span> New
+</p>
+
+<h1>New {{ connector_label }} connection</h1>
+
+<form method="post" action="{{ url_for('connections_create') }}" class="card-form">
+    <input type="hidden" name="source_system" value="{{ source_system }}">
+
+    <label>
+        Display name
+        <input type="text" name="display_name" required placeholder="e.g. Acme Eloqua — production">
+    </label>
+
+    <fieldset>
+        <legend>Credentials</legend>
+        {% for field in fields %}
+        <label>
+            {{ field.label }}{% if field.required %} *{% endif %}
+            <input
+                type="{{ field.input_type }}"
+                name="cred__{{ field.name }}"
+                {% if field.required %}required{% endif %}
+                {% if field.placeholder %}placeholder="{{ field.placeholder }}"{% endif %}
+            >
+            {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        </label>
+        {% endfor %}
+    </fieldset>
+
+    <label class="checkbox">
+        <input type="checkbox" name="use_mock">
+        <span>
+            Use mock data instead of calling the live API
+            <small>Useful for previewing the dashboard without hitting the real ESP. Each connector ships with a small set of sample API responses.</small>
+        </span>
+    </label>
+
+    <div class="actions">
+        <button type="submit">Save connection</button>
+        <a href="{{ url_for('connections_list') }}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

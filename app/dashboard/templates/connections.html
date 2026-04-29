@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Connections — Engagement Analyzer{% endblock %}
+
+{% block content %}
+<p class="eyebrow">Setup</p>
+<h1>Connections</h1>
+<p class="lead">
+    Each connection holds API credentials for one ESP and produces one batch
+    per pull. Credentials live in your local working database; nothing leaves
+    your machine.
+</p>
+
+<h2>Existing connections</h2>
+
+{% if connections %}
+<table>
+    <thead>
+        <tr>
+            <th>Source system</th>
+            <th>Name</th>
+            <th>Mode</th>
+            <th>Created</th>
+            <th>Last used</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for c in connections %}
+        <tr>
+            <td><span class="pill muted">{{ c.source_system }}</span></td>
+            <td>{{ c.display_name }}</td>
+            <td>
+                {% if c.use_mock %}
+                <span class="pill info">Mock</span>
+                {% else %}
+                <span class="pill accent">Live API</span>
+                {% endif %}
+            </td>
+            <td class="small">{{ c.created_at }}</td>
+            <td class="small">{{ c.last_used_at or '—' }}</td>
+            <td>
+                <form method="post" action="{{ url_for('connections_pull', connection_id=c.id) }}" style="display:inline">
+                    <button type="submit">Pull data</button>
+                </form>
+                <form method="post" action="{{ url_for('connections_delete', connection_id=c.id) }}"
+                      style="display:inline" onsubmit="return confirm('Delete this connection?')">
+                    <button type="submit" class="danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">No connections yet.</p>
+{% endif %}
+
+<h2>Add a connection</h2>
+<ul class="connector-list">
+    {% for source_system, label in available %}
+    <li><a href="{{ url_for('connections_new', source_system=source_system) }}">+ {{ label }}</a></li>
+    {% endfor %}
+</ul>
+
+<p class="small">
+    Credentials are stored in your local <code>data/working.db</code>, which is
+    gitignored and never leaves your machine. For shared machines, use OS-level
+    filesystem encryption.
+</p>
+{% endblock %}

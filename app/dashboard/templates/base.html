@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Email Engagement Analyzer{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <header class="app-header">
+        <div class="wrap">
+            <a href="{{ url_for('index') }}" class="brand-block">
+                <span class="brand-mark">EA</span>
+                <span class="brand-name">Engagement Analyzer</span>
+            </a>
+            <nav class="app-nav">
+                <a href="{{ url_for('index') }}"
+                   class="{% if request.endpoint in ('index', 'batch_detail', 'batch_distribution') %}active{% endif %}">
+                    Batches
+                </a>
+                <a href="{{ url_for('connections_list') }}"
+                   class="{% if request.endpoint and request.endpoint.startswith('connections') %}active{% endif %}">
+                    Connections
+                </a>
+            </nav>
+            <div class="header-right">Local · 127.0.0.1</div>
+        </div>
+    </header>
+    <main class="wrap">
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="app-footer">
+        <div class="wrap">
+            Local tool. No data leaves your machine.
+        </div>
+    </footer>
+</body>
+</html>

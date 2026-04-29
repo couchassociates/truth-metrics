@@ -1,0 +1,36 @@
+# Runtime database — contains credentials, never commit
+data/working.db
+data/working.db-journal
+data/working.db-wal
+data/working.db-shm
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Environment files (credentials or local overrides)
+.env
+.env.local
+*.local.env
+
+# Logs
+*.log
+logs/
+
+# Internal design references (not for public publication).
+docs/clean-UI-*.jpeg
